@@ -25,7 +25,7 @@ pub async fn call_reducer(
         params.name_or_identity, params.reducer
     );
     let response = match server
-        .request(Method::POST, &path)
+        .request(Method::POST, &path).await
         .json(&params.args)
         .send()
         .await

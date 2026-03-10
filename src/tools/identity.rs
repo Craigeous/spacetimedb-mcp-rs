@@ -15,7 +15,7 @@ pub struct IdentityParams {
 pub async fn create_identity(
     server: &SpacetimeDbMcpServer,
 ) -> Result<CallToolResult, rmcp::ErrorData> {
-    let response = match server.request(Method::POST, "/v1/identity").send().await {
+    let response = match server.request(Method::POST, "/v1/identity").await.send().await {
         Ok(r) => r,
         Err(e) => return api_error(e),
     };
@@ -38,7 +38,7 @@ pub async fn verify_identity(
     params: IdentityParams,
 ) -> Result<CallToolResult, rmcp::ErrorData> {
     let path = format!("/v1/identity/{}/verify", params.identity);
-    let response = match server.request(Method::GET, &path).send().await {
+    let response = match server.request(Method::GET, &path).await.send().await {
         Ok(r) => r,
         Err(e) => return api_error(e),
     };
@@ -61,7 +61,7 @@ pub async fn list_identity_databases(
     params: IdentityParams,
 ) -> Result<CallToolResult, rmcp::ErrorData> {
     let path = format!("/v1/identity/{}/databases", params.identity);
-    let response = match server.request(Method::GET, &path).send().await {
+    let response = match server.request(Method::GET, &path).await.send().await {
         Ok(r) => r,
         Err(e) => return api_error(e),
     };

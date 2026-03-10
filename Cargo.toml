@@ -12,7 +12,7 @@ rmcp = { version = "0.17", features = ["server", "transport-io"] }
 reqwest = { version = "0.12", features = ["json", "rustls-tls"], default-features = false }
 
 # Async runtime
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std", "net", "time"] }
 
 # Serialization
 serde = { version = "1", features = ["derive"] }
@@ -26,3 +26,9 @@ rustls = { version = "0.23", features = ["ring"] }
 
 # Error handling
 anyhow = "1"
+
+# OIDC browser auth
+open = "5"
+base64 = "0.22"
+sha2 = "0.10"
+rand = "0.9"

@@ -8,12 +8,23 @@ A Rust-based [MCP](https://modelcontextprotocol.io/) server that exposes the Spa
 
 | Category | Tools |
 |---|---|
+| Auth | `login` |
 | Health | `ping` |
 | Identity | `create_identity`, `verify_identity`, `list_identity_databases` |
 | Database | `get_database`, `delete_database`, `get_database_names`, `add_database_name`, `set_database_names`, `resolve_database_identity`, `get_database_schema`, `get_database_logs` |
 | SQL | `execute_sql` |
 | Reducer | `call_reducer` |
 | Energy | `get_energy_balance` |
+
+## Authentication
+
+The server supports three authentication methods, checked in order:
+
+1. **Static token** (`SPACETIMEDB_TOKEN` env var) — for CI/headless use
+2. **Saved token** (`~/.spacetimedb/mcp_token.json`) — auto-refreshed if expired
+3. **Browser login** — call the `login` tool to authenticate via SpacetimeAuth OIDC (GitHub, Google, Discord, Twitch, Kick, or magic link)
+
+If no token is available, the server starts unauthenticated. Use the `login` tool to trigger browser-based OIDC login, which saves the token for future sessions.
 
 ## Prerequisites
 
@@ -71,11 +82,14 @@ Ask Claude: *"Use the ping tool to check SpacetimeDB connectivity"*
 | Variable | Required | Description |
 |---|---|---|
 | `SPACETIMEDB_URL` | Yes | Base URL of the SpacetimeDB instance |
-| `SPACETIMEDB_TOKEN` | No | JWT auth token for authenticated operations |
+| `SPACETIMEDB_TOKEN` | No | Static JWT auth token — skips OIDC entirely |
+| `SPACETIMEDB_CLIENT_ID` | No | OIDC client ID (default: built-in) |
+| `SPACETIMEDB_AUTH_URL` | No | OIDC authority URL (default: `https://auth.spacetimedb.com/oidc`) |
 
 ## Usage Tips
 
 - Start with `ping` to verify connectivity
+- Use `login` to authenticate via browser if no token is configured
 - Use `get_database_schema` to explore a database's tables and reducers before querying
 - Use `execute_sql` for read queries (SELECT) against SpacetimeDB tables
 - Use `call_reducer` to invoke stored procedures that modify data

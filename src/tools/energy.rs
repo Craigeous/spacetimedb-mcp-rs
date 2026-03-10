@@ -17,7 +17,7 @@ pub async fn get_energy_balance(
     params: EnergyParams,
 ) -> Result<CallToolResult, rmcp::ErrorData> {
     let path = format!("/v1/energy/{}", params.identity);
-    let response = match server.request(Method::GET, &path).send().await {
+    let response = match server.request(Method::GET, &path).await.send().await {
         Ok(r) => r,
         Err(e) => return api_error(e),
     };

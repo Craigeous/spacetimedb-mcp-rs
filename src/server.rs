@@ -6,46 +6,82 @@ use rmcp::{
     model::{CallToolResult, ServerCapabilities, ServerInfo},
     tool, tool_handler, tool_router,
 };
+use tokio::sync::RwLock;
 
+use crate::auth;
 use crate::tools;
 
 #[derive(Clone)]
 pub struct SpacetimeDbMcpServer {
     client: Arc<Client>,
     base_url: String,
-    token: Option<String>,
+    token: Arc<RwLock<Option<String>>>,
+    client_id: String,
+    auth_url: String,
     #[allow(dead_code)]
     tool_router: ToolRouter<Self>,
 }
 
 impl SpacetimeDbMcpServer {
     /// Build a RequestBuilder with base_url + path, attaching Bearer token if present.
-    pub fn request(&self, method: Method, path: &str) -> RequestBuilder {
+    pub async fn request(&self, method: Method, path: &str) -> RequestBuilder {
         let url = format!("{}{}", self.base_url, path);
         let mut req = self.client.request(method, &url);
-        if let Some(ref token) = self.token {
+        let token_guard = self.token.read().await;
+        if let Some(ref token) = *token_guard {
             req = req.bearer_auth(token);
         }
         req
     }
 
+    /// Get the OIDC client ID.
+    pub fn client_id(&self) -> String {
+        self.client_id.clone()
+    }
+
+    /// Get the OIDC auth URL.
+    pub fn auth_url(&self) -> String {
+        self.auth_url.clone()
+    }
+
+    /// Get write access to the token for updating after login.
+    pub async fn token_write(&self) -> tokio::sync::RwLockWriteGuard<'_, Option<String>> {
+        self.token.write().await
+    }
 }
 
 #[tool_router]
 impl SpacetimeDbMcpServer {
-    pub fn from_env() -> anyhow::Result<Self> {
+    pub async fn from_env() -> anyhow::Result<Self> {
         let base_url = std::env::var("SPACETIMEDB_URL")
             .map_err(|_| anyhow::anyhow!("SPACETIMEDB_URL environment variable not set"))?;
         // Strip trailing slash for consistent URL building
         let base_url = base_url.trim_end_matches('/').to_string();
-        let token = std::env::var("SPACETIMEDB_TOKEN").ok();
+
+        let client_id = auth::resolve_client_id();
+        let auth_url = auth::resolve_auth_url();
+
+        // Auth priority chain: env var → saved token → None
+        let token = auth::resolve_token(&client_id, &auth_url).await;
+
         let client = Arc::new(Client::new());
         Ok(Self {
             client,
             base_url,
-            token,
+            token: Arc::new(RwLock::new(token)),
+            client_id,
+            auth_url,
             tool_router: Self::tool_router(),
         })
+    }
+
+    // ========================
+    // AUTH
+    // ========================
+
+    #[tool(description = "Login to SpacetimeDB via browser-based OIDC authentication (GitHub, Google, Discord, etc). Opens your browser to complete the login flow.")]
+    async fn login(&self) -> Result<CallToolResult, rmcp::ErrorData> {
+        tools::auth::login(self).await
     }
 
     // ========================
@@ -195,7 +231,8 @@ impl ServerHandler for SpacetimeDbMcpServer {
                 "SpacetimeDB MCP Server: Interact with a SpacetimeDB instance. \
                  Use ping to check connectivity, execute_sql to query databases, \
                  get_database_schema to explore table structures, and call_reducer \
-                 to invoke stored procedures. Database parameters accept either a \
+                 to invoke stored procedures. Use login to authenticate via browser \
+                 if no token is configured. Database parameters accept either a \
                  database name or a database identity hex string."
                     .into(),
             ),

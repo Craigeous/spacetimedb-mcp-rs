@@ -20,7 +20,7 @@ pub async fn execute_sql(
 ) -> Result<CallToolResult, rmcp::ErrorData> {
     let path = format!("/v1/database/{}/sql", params.name_or_identity);
     let response = match server
-        .request(Method::POST, &path)
+        .request(Method::POST, &path).await
         .body(params.sql)
         .header("Content-Type", "text/plain")
         .send()

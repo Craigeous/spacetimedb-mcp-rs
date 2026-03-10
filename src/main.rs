@@ -2,6 +2,7 @@ use anyhow::Result;
 use rmcp::{ServiceExt, transport::stdio};
 use tracing_subscriber::{self, EnvFilter};
 
+mod auth;
 mod error;
 mod server;
 mod tools;
@@ -24,7 +25,7 @@ async fn main() -> Result<()> {
 
     tracing::info!("Starting SpacetimeDB MCP server");
 
-    let service = server::SpacetimeDbMcpServer::from_env()?;
+    let service = server::SpacetimeDbMcpServer::from_env().await?;
 
     let server = service.serve(stdio()).await.inspect_err(|e| {
         tracing::error!("MCP serving error: {:?}", e);
