@@ -1,0 +1,28 @@
+[package]
+name = "spacetimedb-mcp-rs"
+version = "0.1.0"
+edition = "2021"
+description = "SpacetimeDB MCP server exposing the SpacetimeDB HTTP API as MCP tools"
+
+[dependencies]
+# MCP SDK
+rmcp = { version = "0.17", features = ["server", "transport-io"] }
+
+# HTTP client
+reqwest = { version = "0.12", features = ["json", "rustls-tls"], default-features = false }
+
+# Async runtime
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std"] }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Logging (must write to stderr to avoid polluting stdio MCP transport)
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "std", "fmt"] }
+
+# TLS crypto provider (required by rustls)
+rustls = { version = "0.23", features = ["ring"] }
+
+# Error handling
+anyhow = "1"
