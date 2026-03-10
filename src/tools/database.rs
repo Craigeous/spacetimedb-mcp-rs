@@ -50,7 +50,7 @@ async fn json_request(
     method: Method,
     path: &str,
 ) -> Result<CallToolResult, rmcp::ErrorData> {
-    let response = match server.request(method, path).send().await {
+    let response = match server.request(method, path).await.send().await {
         Ok(r) => r,
         Err(e) => return api_error(e),
     };
@@ -86,7 +86,7 @@ pub async fn delete_database(
     params: DatabaseParams,
 ) -> Result<CallToolResult, rmcp::ErrorData> {
     let path = db_path(&params.name_or_identity);
-    let response = match server.request(Method::DELETE, &path).send().await {
+    let response = match server.request(Method::DELETE, &path).await.send().await {
         Ok(r) => r,
         Err(e) => return api_error(e),
     };
@@ -119,7 +119,7 @@ pub async fn add_database_name(
 ) -> Result<CallToolResult, rmcp::ErrorData> {
     let path = format!("{}/names", db_path(&params.name_or_identity));
     let response = match server
-        .request(Method::POST, &path)
+        .request(Method::POST, &path).await
         .json(&serde_json::json!({ "name": params.name }))
         .send()
         .await
@@ -146,7 +146,7 @@ pub async fn set_database_names(
 ) -> Result<CallToolResult, rmcp::ErrorData> {
     let path = format!("{}/names", db_path(&params.name_or_identity));
     let response = match server
-        .request(Method::PUT, &path)
+        .request(Method::PUT, &path).await
         .json(&params.names)
         .send()
         .await
@@ -196,7 +196,7 @@ pub async fn get_database_logs(
         path.push_str(&format!("?num_lines={}", num_lines));
     }
 
-    let response = match server.request(Method::GET, &path).send().await {
+    let response = match server.request(Method::GET, &path).await.send().await {
         Ok(r) => r,
         Err(e) => return api_error(e),
     };

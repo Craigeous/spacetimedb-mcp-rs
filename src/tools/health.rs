@@ -5,7 +5,7 @@ use crate::error::{api_error, status_error, text_result};
 use crate::server::SpacetimeDbMcpServer;
 
 pub async fn ping(server: &SpacetimeDbMcpServer) -> Result<CallToolResult, rmcp::ErrorData> {
-    let response = match server.request(Method::GET, "/v1/ping").send().await {
+    let response = match server.request(Method::GET, "/v1/ping").await.send().await {
         Ok(r) => r,
         Err(e) => return api_error(e),
     };
